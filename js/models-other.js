@@ -1,20 +1,22 @@
 import * as THREE from 'three';
-import { mat, GLASS, STEEL, DARK, LAMP, TAIL, box, cyl, ball, slab, bar, group, at, both, loft, sign, beacon, clamp, lerp, phase, Puffs, Model } from './kit.js';
+import { mat, GLASS, STEEL, DARK, LAMP, TAIL, box, cyl, ball, slab, bar, group, at, both, loft, sign, beacon, clamp, lerp, phase, Puffs, Model, curve } from './kit.js';
 
 
 export function shinkansen() {
-  const m = new Model(), W = '#f8f9fa', B = '#1c4fb8', N = 13;
-  const f = x => { const t = clamp((13.4 - x) / N), k = Math.sin((t * Math.PI) / 2), q = Math.sqrt(clamp(t / 0.035)); return { b: lerp(0.8, 0.3 + (1 - Math.min(1, t * 5)) ** 2 * 0.35, q), t: lerp(0.8, 0.95 + 2.75 * k ** 1.55 + Math.sin(clamp((t - 0.42) / 0.5) * Math.PI) * 0.16, q), w: 0.02 + (0.48 + 2.86 * Math.sin((Math.min(1, t * 1.35) * Math.PI) / 2) ** 0.62) * q, n: 2.3 + 2.2 * t }; };
+  const m = new Model(), W = '#f8f9fa', B = '#1c4fb8';
+  // はな: 先は 分厚く丸い カモノハシ形。d は先端からの距離
+  const roof = curve([[0, 1.36], [0.9, 1.6], [2.6, 2.0], [4.9, 2.5], [7.0, 3.32], [8.8, 3.63], [10.7, 3.7]], 0.9), wide = curve([[0, 2.35], [0.9, 2.62], [2.6, 2.98], [4.9, 3.24], [8, 3.36]], 0.9), square = curve([[0, 2.7], [3, 3.1], [9, 4.5]], 0.5);
+  const f = x => { const d = 13.4 - x, q = Math.sqrt(1 - (1 - clamp(d / 1.1)) ** 2); return { b: lerp(0.78, 0.26, q), t: lerp(0.78, roof(d), q), w: 0.02 + (wide(d) - 0.02) * q ** 0.8, n: square(d) }; };
   const car = (x0, x1, lead) => loft(x0, x1, lead ? f : () => ({ b: 0.3, t: 3.7, w: 3.36, n: 4.5 }), W, (side, c, U, V, w, h) => {
     side(x0, x1, 0, 0.13, '#5b6470', 0, 4.5);
-    side(x0, lead ? 13.4 : x1, 0.3, 0.38, B, 0, 4.5); side(x0, lead ? 10.5 : x1, 0.42, 0.445, B, 0, 4.5);
+    side(x0, lead ? 12.2 : x1, 0.3, 0.38, B, 0, 4.5); side(x0, lead ? 9.4 : x1, 0.42, 0.445, B, 0, 4.5);
     const end = lead ? 0.2 : x1 - 2.4;
     for (let x = x0 + 2.4; x < end - 0.9; x += 1.55) side(x, x + 0.85, 0.53, 0.72, '#1d3040', 10, 4.5);
     for (const x of lead ? [x0 + 0.8, 1.0] : [x0 + 0.8, x1 - 1.7]) { side(x, x + 0.95, 0.15, 0.82, '#c9d1d8', 6, 4.5); side(x + 0.04, x + 0.91, 0.16, 0.81, W, 6, 4.5); side(x + 0.25, x + 0.7, 0.55, 0.75, '#1d3040', 6, 4.5); }
     if (lead) { // 運転席のまど
-      c.fillStyle = '#14222e'; c.beginPath(); c.roundRect(U(4.4) * w, h * 0.385, (U(7.3) - U(4.4)) * w, h * 0.23, 60); c.fill();
-      c.fillStyle = W; c.fillRect(U(4.4) * w, h * 0.497, (U(7.3) - U(4.4)) * w, h * 0.006);
-      side(9.3, 10.8, 0.66, 0.85, '#5b6470', 40); side(9.4, 10.7, 0.68, 0.83, '#ffe9a0', 34); // ライト
+      c.fillStyle = '#14222e'; c.beginPath(); c.roundRect(U(5.9) * w, h * 0.385, (U(8.4) - U(5.9)) * w, h * 0.23, 60); c.fill();
+      c.fillStyle = W; c.fillRect(U(5.9) * w, h * 0.497, (U(8.4) - U(5.9)) * w, h * 0.006);
+      side(9.7, 11.1, 0.62, 0.8, '#5b6470', 40); side(9.8, 11.0, 0.64, 0.78, '#ffe9a0', 34); // ライト
       side(3.1, 3.9, 0.5, 0.7, '#1d3040', 14, 4.5);
     }
   }, { tex: [4096, 1024], steps: 96 });
@@ -23,9 +25,9 @@ export function shinkansen() {
   for (const x of [5.2, -9.2, -17.5, -34.7]) { m.add(box(3.6, 0.35, 2.4, DARK, x, 0.5, 0)); for (const d of [-1.25, 1.25]) m.axle(x + d, 0.43, 0.13, 0.76, '#9aa3ab'); }
   m.add(box(2.2, 0.3, 1.8, '#dfe4e8', -26, 3.85, 0, 0.12));
   const pan = at(group(bar(0, 0, -0.9, 0.55, 0.06, 0.06, DARK), bar(-0.9, 0.55, 0.05, 1.1, 0.05, 0.05, DARK), box(0.12, 0.06, 1.9, DARK, 0.05, 1.13, 0)), -29, 3.75); m.add(pan);
-  m.part('ながい はな', 'かぜを スイッと よけて、トンネルでも しずかに はしるための かたち。', 11.6, 1.9, 0.2);
-  m.part('うんてんせき', 'うんてんしさんの まど。ずっと とおくまで みえるよ。', 6.0, 3.35, 0.5);
-  m.part('ライト', 'まえを あかるく てらす。うしろに なると あかく ひかるよ。', 10.05, 1.32, 1.12);
+  m.part('ながい はな', 'かぜを スイッと よけて、トンネルでも しずかに はしるための かたち。', 11.9, 1.75, 0.2);
+  m.part('うんてんせき', 'うんてんしさんの まど。ずっと とおくまで みえるよ。', 7.2, 2.95, 0.5);
+  m.part('ライト', 'まえを あかるく てらす。うしろに なると あかく ひかるよ。', 10.4, 1.55, 1.42);
   m.part('ちいさな まど', 'はやく はしっても へいきなように、まどは ちいさくて がんじょう。', -4, 2.45, 1.7);
   let sway = 0;
   m.update = ({ act, dt, v, time }) => { sway += dt; m.root.position.y = v > 1 ? Math.sin(time * 14) * 0.012 * (1 + act) : 0; m.root.rotation.x = v > 1 ? Math.sin(time * 1.7) * 0.004 : 0; };
