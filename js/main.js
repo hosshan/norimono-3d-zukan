@@ -18,7 +18,7 @@ try { stage = new Stage($('view'), { onFrame, onAct: buttons }); } catch (e) { c
 // ── たな ──
 for (const [g, label, color] of GROUPS) {
   const sec = el('section'); sec.style.setProperty('--c', color); sec.append(el('h2', '', label)); const row = el('div', 'row');
-  for (const v of VEHICLES.filter(v => v.group === g)) { const b = el('button', 'card'); b.id = 'card-' + v.id; b.append(el('span', 'pic'), el('b', '', v.name)); b.onclick = () => pick(v.id); row.append(b); }
+  for (const v of VEHICLES.filter(v => v.group === g)) { const b = el('button', 'card'); b.id = 'card-' + v.id; b.append(el('span', 'pic'), el('b', v.name.length > 8 ? 'long' : '', v.name)); b.onclick = () => pick(v.id); row.append(b); }
   sec.append(row); $('shelf').append(sec);
 }
 function marks() { for (const v of VEHICLES) { const c = $('card-' + v.id); c.setAttribute('aria-pressed', v.id === id); c.classList.toggle('done', done(v.id)); } }

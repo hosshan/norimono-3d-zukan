@@ -33,7 +33,7 @@ function building(l, h, w, color) {
 }
 
 export class World {
-  constructor(kind, k) {
+  constructor(kind, k, dir = 1) {
     let sd = 5; const rnd = (a = 0, b = 1) => a + (b - a) * ((sd = (sd * 16807) % 2147483647) / 2147483647);
     this.kind = kind; this.root = new THREE.Group(); this.land = new THREE.Group(); this.air = new THREE.Group(); this.root.add(this.land, this.air);
     this.moving = []; this.steps = [];
@@ -48,7 +48,7 @@ export class World {
     if (kind !== 'compare') for (let i = 0; i < 7; i++) roll(cloud(rnd(1.4, 2.6)), -60 + i * 18, rnd(9, 19), -rnd(34, 52), 126, 0.12);
 
     if (kind === 'city') {
-      const w = 8.5 * k, z = -2.4 * k;
+      const w = 8.5 * k, z = 2.4 * k * dir; // 左がわ通行
       L.add(flat(600, w, '#7f868e', 0, 0, z), strip(0.12, 2.2 * k, '#dcdad2', 0.02, z - w / 2 - 1.1 * k), strip(0.12, 2.2 * k, '#dcdad2', 0.02, z + w / 2 + 1.1 * k), flat(600, 0.14 * k, '#fff', 0.006, 0, z + w / 2 - 0.35 * k), flat(600, 0.14 * k, '#fff', 0.006, 0, z - w / 2 + 0.35 * k));
       row(new THREE.BoxGeometry(2.4 * k, 0.012, 0.16 * k), '#ffffff', 5 * k, 0.004, z);
       const cols = ['#f3c9a8', '#f7e3a6', '#c9dff0', '#f1b9b2', '#d4e6c6', '#f4efe2'];
@@ -92,7 +92,7 @@ export class World {
     }
   }
   tick(d, model, k, dt) {
-    for (const m of this.moving) { const p = m.o.position; p.x -= d * m.f; if (p.x < -m.span / 2) p.x += m.span; }
+    for (const m of this.moving) { const p = m.o.position; p.x -= d * m.f; if (p.x < -m.span / 2) p.x += m.span; else if (p.x > m.span / 2) p.x -= m.span; }
     for (const s of this.steps) s.o.position.x = (((s.o.position.x - d) % s.gap) - s.gap) % s.gap;
     const drop = (model?.alt || 0) * k;
     this.land.position.y = -drop; this.air.position.y = -drop * 0.55;
