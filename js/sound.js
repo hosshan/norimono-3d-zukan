@@ -24,6 +24,10 @@ function noise(t, d, f, vol = 0.5, q = 0.7, type = 'lowpass', a, r, f2 = f) {
 const engine = (t, d, f) => { tone(t, d, [[0, f], [d * 0.4, f * 1.7], [d, f * 1.1]], 0.35, 'sawtooth', 0.1, 0.4); noise(t, d, 260, 0.5, 1, 'lowpass', 0.1, 0.4); };
 const S = {
   fire: t => { tone(t, 4, [[0, 320], [1.4, 830], [2.2, 830], [4, 330]], 0.3, 'triangle'); for (let i = 0; i < 5; i++) for (const f of [1250, 2640]) tone(t + 0.3 + i * 0.7, 0.6, f, 0.16, 'sine', 0.005, 0.55); },
+  pump: t => { tone(t, 2.6, [[0, 320], [1, 830], [1.6, 830], [2.6, 330]], 0.28, 'triangle'); noise(t + 1.2, 3, 1800, 0.4, 0.5, 'bandpass', 0.5, 1); },
+  rescue: t => { tone(t, 2.8, [[0, 320], [1, 830], [1.7, 830], [2.8, 330]], 0.28, 'triangle'); tone(t + 2.2, 2.2, [[0, 90], [0.4, 150], [2.2, 130]], 0.2, 'sawtooth', 0.1, 0.4); },
+  garbage: t => { [523, 659, 784, 659, 698, 587, 523].forEach((f, i) => tone(t + i * 0.24, 0.24, f, 0.25, 'triangle', 0.01, 0.12)); noise(t + 1.9, 1.6, 420, 0.5, 0.8, 'bandpass', 0.2, 0.5); },
+  mixer: t => { engine(t, 3.4, 40); for (let i = 0; i < 7; i++) noise(t + 0.3 + i * 0.44, 0.4, 700, 0.35, 0.7, 'bandpass', 0.12, 0.2, 380); },
   police: t => tone(t, 4.2, [[0, 400], [0.9, 870], [2.4, 870], [4.2, 400]], 0.3, 'sawtooth'),
   ambulance: t => { for (let i = 0; i < 3; i++) { tone(t + i * 1.3, 0.65, 960, 0.35, 'triangle', 0.02, 0.05); tone(t + 0.65 + i * 1.3, 0.65, 770, 0.35, 'triangle', 0.02, 0.05); } },
   digger: t => { engine(t, 2.6, 48); noise(t + 1.3, 0.8, 900, 0.5, 0.8, 'bandpass', 0.05, 0.5); },

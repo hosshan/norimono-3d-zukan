@@ -61,7 +61,10 @@ export class Stage {
     if (now || still) { this.fly = null; this.cam.position.copy(pos); this.ctl.target.copy(target); this.ctl.update(); }
     else { const o = this.cam.position.clone().sub(this.ctl.target), n = pos.clone().sub(target); this.fly = { t: 0, a: new THREE.Spherical().setFromVector3(o), b: new THREE.Spherical().setFromVector3(n), p: this.ctl.target.clone(), q: target }; const f = this.fly; while (f.b.theta - f.a.theta > Math.PI) f.b.theta -= 2 * Math.PI; while (f.a.theta - f.b.theta > Math.PI) f.b.theta += 2 * Math.PI; }
   }
-  home(now) { const v = this.v; this.look({ tall: v.tall, y: v.cy * this.k, el: v.tall ? 5 : 12, az: v.tall ? 62 : 54 }, now); }
+  home(now) { const v = this.v; this.look({ tall: v.tall, y: v.cy * this.k, el: v.tall ? 5 : 12, az: this.turn(v.tall ? 62 : 54) }, now); }
+  /** flip の のりものは 左がわ(バスの とびらなど)を見せるため 画面の左へ走る */
+  get dir() { return this.v.flip ? -1 : 1; }
+  turn(az = 54) { return this.dir < 0 ? 180 - az : az; }
   sky(kind) { const [a, b] = SKY[kind]; this.el.style.setProperty('--sky', a); this.el.style.setProperty('--haze', b); this.scene.fog.color.set((this.haze = b)); }
 
   show(id) {
@@ -69,14 +72,14 @@ export class Stage {
     this.compare = false; this.line.visible = false; this.holder.visible = true;
     const v = (this.v = byId[id]), m = (this.m = this.model(id));
     this.k = 10 / v.size; this.act = this.goal = 0; this.run = v.pace > 0 && !still; this.pace = 0; m.reset?.();
-    this.holder.clear(); this.holder.add(m.root); m.root.position.set(0, 0, 0); m.root.rotation.set(0, 0, 0); this.holder.scale.setScalar(this.k); this.holder.position.set(-(v.cx || 0) * this.k, 0, 0);
-    this.world?.dispose(); this.world = new World(v.world, this.k); this.scene.add(this.world.root); this.sky(v.world); this.home(true);
+    this.holder.clear(); this.holder.add(m.root); m.root.position.set(0, 0, 0); m.root.rotation.set(0, 0, 0); this.holder.scale.setScalar(this.k); this.holder.position.set(-(v.cx || 0) * this.k * this.dir, 0, 0); this.holder.rotation.y = v.flip ? Math.PI : 0;
+    this.world?.dispose(); this.world = new World(v.world, this.k, this.dir); this.scene.add(this.world.root); this.sky(v.world); this.home(true);
   }
   setAct(on) {
     const v = this.v; this.goal = on ? 1 : 0;
     if (on && v.stops) this.run = false; if (on && v.runs) this.run = true;
     if (!on && v.snap) { this.act = 0; this.m.reset?.(); }
-    if (v.actCam) on ? this.look({ ...v.actCam, y: v.actCam.y * this.k, x: (v.actCam.x || 0) * this.k }) : this.home();
+    if (v.actCam) on ? this.look({ ...v.actCam, az: this.turn(v.actCam.az), y: v.actCam.y * this.k, x: (v.actCam.x || 0) * this.k * this.dir }) : this.home();
     this.onAct();
   }
   setRun(on) { this.run = on; if (on && this.v.stops && this.goal) this.setAct(false); if (!on && this.v.runs && this.goal) this.setAct(false); this.onAct(); }
@@ -109,9 +112,9 @@ export class Stage {
   thumb(id) {
     const m = this.model(id), v = byId[id], home = m.root.parent, k = 10 / v.size, W = 280, H = 196, g = new THREE.Group(), p = m.root.position.clone();
     if (id !== this.v?.id) m.tick({ act: 0, v: 0, dt: 0, time: 0 });
-    m.root.position.set(0, 0, 0); g.add(m.root); g.scale.setScalar(k); g.position.set(-(v.cx || 0) * k, 0, 0); this.studio.add(g);
+    m.root.position.set(0, 0, 0); g.add(m.root); g.scale.setScalar(k); g.position.set(-(v.cx || 0) * k * (v.flip ? -1 : 1), 0, 0); g.rotation.y = v.flip ? Math.PI : 0; this.studio.add(g);
     const c = new THREE.PerspectiveCamera(24, W / H, 0.1, 200), d = v.tall ? 27 : id === 'shinkansen' ? 15 : 17.5, y = v.cy * k;
-    c.position.set(d * 0.62, y + d * 0.17, d * 0.77); c.lookAt(0, y, 0);
+    c.position.set(d * 0.62 * (v.flip ? -1 : 1), y + d * 0.17, d * 0.77); c.lookAt(0, y, 0);
     const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
     // 画面のすみに描いて写し取る(同じコマの中で本番を描き直すので ちらつかない)
     const r = this.gl.getPixelRatio(), w = Math.min(W * 1.5, this.w * r) / r, h = (w * H) / W;
@@ -138,7 +141,7 @@ export class Stage {
       const want = (this.run ? v.pace * (1 + (v.boost || (v.runs ? 1.2 : 0)) * this.act) : 0) + (v.flyPace || 0) * phase(this.act, 0.6, 1);
       this.pace += (want - this.pace) * Math.min(1, dt * 2.2); if (this.pace < 0.01) this.pace = 0;
       this.m.tick({ dt, time: this.time, act: this.act, v: this.pace / this.k });
-      this.world.go = this.goal; this.world.tick(this.pace * dt, this.m, this.k, dt);
+      this.world.go = this.goal; this.world.tick(this.pace * dt * this.dir, this.m, this.k, dt);
     } else if (this.slide) { const s = this.slide; s.t = Math.min(1, s.t + dt / 1.3); const e = ease(s.t), k = Math.exp(lerp(Math.log(s.a.k), Math.log(s.b.k), e)); const f = Math.abs(1 / s.b.k - 1 / s.a.k) < 1e-6 ? e : (1 / k - 1 / s.a.k) / (1 / s.b.k - 1 / s.a.k); this.at = { k, x: lerp(s.a.x, s.b.x, f) }; this.place(); if (s.t >= 1) this.slide = null; }
     const sp = this.compare ? 0 : this.m.space || 0; this.stars.material.opacity = clamp(sp * 1.6 - 0.6); this.stars.visible = sp > 0.3; if (sp !== this.sp) this.scene.fog.color.set(this.haze).lerp(NIGHT, sp), this.el.style.setProperty('--space', (this.sp = sp));
     if (this.fly) { const f = this.fly; f.t = Math.min(1, f.t + dt / 1.6); const e = ease(f.t); this.ctl.target.lerpVectors(f.p, f.q, e); this.cam.position.setFromSpherical(new THREE.Spherical(lerp(f.a.radius, f.b.radius, e), lerp(f.a.phi, f.b.phi, e), lerp(f.a.theta, f.b.theta, e))).add(this.ctl.target); if (f.t >= 1) this.fly = null; }
