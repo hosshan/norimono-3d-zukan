@@ -52,6 +52,12 @@ export function bar(ax, ay, bx, by, t, w, color, z = 0) {
   m.rotation.z = Math.atan2(by - ay, bx - ax);
   return m;
 }
+/** タイヤの上の黒いくぼみ。上は半円、下は車体の底 bottom まで */
+export function arch(x, y, r, bottom, z) {
+  const pts = Array.from({ length: 25 }, (_, i) => [x + Math.cos((i / 24) * Math.PI) * r, y + Math.sin((i / 24) * Math.PI) * r]);
+  if (bottom < y) pts.push([x - r, bottom], [x + r, bottom]);
+  return slab(pts, 0.03, '#17181b', z, 0);
+}
 export function group(...kids) {
   const g = new THREE.Group();
   if (kids.length) g.add(...kids);
@@ -147,15 +153,23 @@ export function sign(text, l, h, fg, bg, x, y, z, ry = 0, em = 0) {
   return m;
 }
 
+/** まんなかが明るく、外へ消えていく ひかり */
+let glow;
+function glowMap() {
+  const cv = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), c = cv.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#ffffff80'); g.addColorStop(1, '#ffffff00');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+
 /** ひかるランプ */
 export function beacon(l, h, w, color, x, y, z) {
   const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.15, roughness: 0.15 });
   const o = box(l, h, w, m, x, y, z, Math.min(h, w, l) * 0.35);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(Math.max(h, w) * 0.62, 20, 14),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
-  halo.userData.fx = true;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: (glow ??= glowMap()), color, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.setScalar(Math.max(h, w) * 2.4); halo.raycast = () => {};
   o.add(halo);
-  o.lit = v => { m.emissiveIntensity = 0.15 + v * 2.2; halo.material.opacity = v * 0.35; };
+  o.lit = v => { m.emissiveIntensity = 0.15 + v * 2.2; halo.material.opacity = v * 0.8; };
   return o;
 }
 
