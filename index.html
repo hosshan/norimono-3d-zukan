@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>のりもの 3D ずかん</title>
+<meta name="claude:search" content="小さな子ども向けの、さわって遊べる3D乗り物図鑑。はしご車・新幹線・ジャンボジェット・ロケットなど12台を指で回して眺め、はしごを伸ばす、離陸する、発射するなどのしかけを動かし、部品の説明をひらがなで読む。本当の大きさで並べて比べる画面もある。明るい絵本のような見た目。Vehicle encyclopedia, picture book, 3D viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.min.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<header>
+  <h1>のりもの 3D ずかん</h1>
+  <nav aria-label="みかた">
+    <button id="m-book" aria-pressed="true">ずかん</button>
+    <button id="m-size" aria-pressed="false">おおきさ くらべ</button>
+  </nav>
+</header>
+<main>
+  <div id="stage">
+    <div id="view"></div>
+    <div id="marks"></div>
+    <div id="bubble" role="status" hidden><b id="bubName"></b><p id="bubText"></p><button id="bubClose" aria-label="とじる">×</button></div>
+    <p id="wait">じゅんびちゅう…</p>
+    <button id="home">むきを もどす</button>
+  </div>
+  <article id="panel">
+    <div class="head"><p id="kind"></p><h2 id="name"></h2></div>
+    <div class="play book"><button id="act"></button><button id="run"></button><button id="snd">おとを きく</button></div>
+    <p id="text" class="book"></p>
+    <dl id="facts" class="book"></dl>
+    <section class="book"><h3>まるを さわって さがそう <span id="count"></span></h3><div id="parts"></div></section>
+    <p class="book trivia"><b>しってる?</b> <span id="trivia"></span></p>
+    <section class="size"><p class="kids"><span id="kidsWay"></span> こども <strong id="kids"></strong> にんぶん</p><p class="note">きいろい ぼうしの こは 110センチ。ゆかの せんは 10メートルごと。</p><div id="bars"></div></section>
+  </article>
+  <div id="shelf" role="group" aria-label="のりものを えらぶ"></div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
